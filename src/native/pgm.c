@@ -67,8 +67,6 @@ static int g_tapfire = 0;
 static int g_inited, g_host;
 static void *cls_GameObject, *cls_Host;
 static void *g_ball;               // PachinkoBall currently aiming (raw; cleared when it stops aiming)
-static int g_down, g_dragged;
-static float g_down_t;
 static int g_open;
 static int g_charsel, g_encirc;    // home menu navigated away (character select / encirclepedia)
 static void *cls_PauseMenu;
@@ -145,35 +143,78 @@ void pgm_drag(void *ball, float dx, float dy) {
     F(fn_rot, RVA_PachinkoBall_ApplyRotationToAimer)(ball, angle / dt, 0, 0);
 }
 
-// PachinkoBall.DoLateUpdate (pre-hook): remember the ball that is aiming.
+// PachinkoBall.DoLateUpdate (pre-hook): remember the ball that is aiming, and since when.
+static float g_ball_t;
 void pgm_ball_update(void *ball, void *mi) {
     int st = *(int *)((u8 *)ball + 0x94);
-    if (st == 1) g_ball = ball;
-    else if (g_ball == ball) g_ball = 0;
+    if (st == 1) {
+        if (g_ball != ball) { g_ball = ball; g_ball_t = realtime(); }
+    } else if (g_ball == ball) g_ball = 0;
     F(fn_v_p, STUB_DoLateUpdate)(ball, mi);
 }
 
-// PlayfieldMouseDetector.OnPointerDown / OnDrag / OnPointerUp
+// ---- tap to fire ----
+// A tap = press that reached the playfield detector (so not a real button), started on the right
+// half of the screen, released within TAP_TIME and within TAP_MOVE * screen width of where it began.
+// Any tiny aim change made by the wobble during the tap is undone before firing.
+#define TAP_TIME 0.5f
+#define TAP_MOVE 0.04f
+#define TAP_AIM_SETTLE 0.15f   // ball must have been aiming this long before the press
+typedef struct { float x, y; } V2;
+typedef V2 (*fn_pos)(void *, void *);
+static int g_down;
+static float g_down_t;
+static V2 g_down_pos, g_down_aim;
+static void *g_down_ball;
+
 void pgm_pdown(void *self, void *ev, void *mi) {
-    g_down = 1; g_dragged = 0; g_down_t = realtime();
+    g_down = 0;
+    if (g_ball && realtime() - g_ball_t >= TAP_AIM_SETTLE) {
+        g_down = 1;
+        g_down_t = realtime();
+        g_down_pos = F(fn_pos, RVA_PointerEventData_get_position)(ev, 0);
+        g_down_ball = g_ball;
+        g_down_aim.x = *(float *)((u8 *)g_ball + 0xB8);
+        g_down_aim.y = *(float *)((u8 *)g_ball + 0xBC);
+    }
     ((void (*)(void *, void *, void *))(B + STUB_PointerDown))(self, ev, mi);
 }
 void pgm_pdrag(void *self, void *ev, void *mi) {
-    g_dragged = 1;
     ((void (*)(void *, void *, void *))(B + STUB_Drag))(self, ev, mi);
 }
 void pgm_pup(void *self, void *ev, void *mi) {
     ((void (*)(void *, void *, void *))(B + STUB_PointerUp))(self, ev, mi);
-    if (g_tapfire && g_down && !g_dragged && realtime() - g_down_t < 0.4f && g_ball &&
-        *(int *)((u8 *)g_ball + 0x94) == 1)
-        F(fn_v_p, RVA_PachinkoBall_FireButtonPressed)(g_ball, 0);
+    if (!g_down) return;
     g_down = 0;
+    if (!g_tapfire || !g_ball || g_ball != g_down_ball || *(int *)((u8 *)g_ball + 0x94) != 1) return;
+    float W = (float)screen_w();
+    if (realtime() - g_down_t > TAP_TIME) return;
+    if (g_down_pos.x < W * 0.5f) return;                          // right half only
+    V2 up = F(fn_pos, RVA_PointerEventData_get_position)(ev, 0);
+    float dx = up.x - g_down_pos.x, dy = up.y - g_down_pos.y, lim = W * TAP_MOVE;
+    if (dx * dx + dy * dy > lim * lim) return;                    // that was a drag
+    // undo any small rotation the wobble caused (small-angle asin)
+    float cx = *(float *)((u8 *)g_ball + 0xB8), cy = *(float *)((u8 *)g_ball + 0xBC);
+    float s = g_down_aim.x * cy - g_down_aim.y * cx;
+    float deg = (s + s * s * s / 6.0f) * 57.29578f;
+    float dt = unscaled_dt();
+    if ((deg > 0.01f || deg < -0.01f) && dt > 0.0f)
+        F(fn_rot, RVA_PachinkoBall_ApplyRotationToAimer)(g_ball, -deg / dt, 0, 0);
+    F(fn_v_p, RVA_PachinkoBall_FireButtonPressed)(g_ball, 0);
 }
 
-// ConditionalFireButton.UpdateFireButtonVisibility (post-hook): hide the Fire button (not End Shot).
+// ConditionalFireButton.UpdateFireButtonVisibility (post-hook): with tap-to-fire on, the Fire button
+// is deactivated (not just made invisible, so it can't swallow taps). End Shot mode still shows it.
 void pgm_firevis(void *self, void *mi) {
     F(fn_v_p, STUB_FireVis)(self, mi);
-    if (g_tapfire && !*((u8 *)self + 0x28)) {
+    if (!g_tapfire) return;
+    int hide = !*((u8 *)self + 0x28);
+    void *btn = *(void **)((u8 *)self + 0x30);                    // PachinkoFireButton
+    if (alive(btn)) {
+        void *go = F(fn_p_v2, RVA_Component_get_gameObject)(btn, 0);
+        if (alive(go)) F(fn_v_pb, RVA_GameObject_SetActive)(go, !hide, 0);
+    }
+    if (hide) {
         void *canvas = *(void **)((u8 *)self + 0x38);
         if (alive(canvas)) F(fn_v_pb, RVA_Behaviour_set_enabled)(canvas, 0, 0);
     }

@@ -39,6 +39,8 @@ R = dict(
     GUISkin_get_button=0x3C2A9B8, GUISkin_get_label=0x3C28BE0, GUISkin_get_box=0x3C2A5A8,
     GUIStyle_set_fontSize=0x3C37FE8,
     EventSystem_get_current=0x3E35978, GameObject_Find=0x3BE7DDC,
+    PointerEventData_get_position=0x3E34780, Component_get_gameObject=0x3BE4124,
+    GameObject_SetActive=0x3BE7790,
     PachinkoBall_ApplyRotationToAimer=0x1DE41E0, PachinkoBall_FireButtonPressed=0x1DE559C,
 )
 GET_HANDLER, EXEC_HIER, GET_GO = 0x20CA024, 0x20C9D68, 0x3BE4124

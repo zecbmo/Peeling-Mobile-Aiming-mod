@@ -17,8 +17,13 @@ backed up from your phone.
   Options, character select, the Encirclepedia or the credits are open.
   - **Fine aim speed:** how fast slow drags move the aim (default 100%).
   - **Flick boost:** how much extra distance fast swipes get (default 100%).
-  - **Tap to fire:** a quick tap (no drag, under 0.4 s) fires, and the Fire button is hidden
-    while you aim. The End Shot button still appears.
+  - **Tap to fire:** a quick tap on the right half of the screen fires, and the Fire button is
+    removed while you aim. The End Shot button still appears.
+    - **What counts as a tap:** released within 0.5 s, and your thumb moved less than 4% of the
+      screen width. Any tiny aim change from thumb wobble during the tap is undone before firing.
+    - **What doesn't:** taps on real buttons (Continue, shop items and so on) never fire. Taps
+      also don't count until the shot has been ready to aim for a moment, so a tap carried over
+      from a previous screen can't fire.
 
 With the **Constricting Chains** relic (4-direction aiming), drags use the game's normal
 follow-the-finger aiming.

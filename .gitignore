@@ -1,0 +1,49 @@
+# --- Game files: never commit (copyrighted, and huge) ---
+*.apk
+*.apks
+*.xapk
+*.apkm
+*.obb
+global-metadata.dat
+libil2cpp.so
+libunity.so
+libmain.so
+lib_burst_generated.so
+*.bundle
+*.unity3d
+data.unity3d
+assets/
+
+# --- Native binaries: only the shipped mod library is tracked ---
+*.so
+!patcher/files/libpgm.so
+
+# --- Il2CppDumper / reverse-engineering output ---
+dump/
+DummyDll/
+dump.cs
+il2cpp.h
+script.json
+script.json.pkl
+stringliteral.json
+
+# --- Build output ---
+build/
+out/
+*.idsig
+*.aligned
+
+# --- Signing material other than the published mod key ---
+*.keystore
+*.jks
+*.p12
+
+# --- Python / OS / editor ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

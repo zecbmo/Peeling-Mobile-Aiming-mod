@@ -9,7 +9,7 @@ backed up from your phone.
 
 - **Relative aiming:** putting your thumb down never snaps the aim to your finger. Dragging moves
   the aim from where it already is, so your thumb never hides the target. You can lift and
-  re-place your thumb to keep adjusting.
+  re-place your thumb to keep adjusting. (This is relative to the direction of the aim, so if aiming at 3 o'clock swiping right / left wont really do anything but up and down will. Aiming at 6 o clock, swiping right and left will move the aim direction. I feel this works really well but its not initially as intuitive).
 - **Swipe acceleration:** slow drags are precise, and fast flicks swing the aim much further.
 - **Aim from the side panels:** a drag that starts on empty panel space, such as the "Upcoming"
   box, aims too. Real buttons (Fire, settings, speed, enemies) still work as normal.
@@ -26,7 +26,7 @@ follow-the-finger aiming.
 ## Installing
 
 1. On your phone, install **Split APKs Installer (SAI)** by polychromaticfox. It's free and
-   on Google Play and F-Droid.
+   on F-Droid.
 2. In SAI, go to the **Backup** tab, choose **Peglin**, then **Backup** with every part ticked.
    This saves a `.apks` file. Copy it to a computer.
 3. On the computer, install Python 3 and run:
@@ -101,5 +101,5 @@ in `src/patch/patch_libil2cpp.py`, since all of them are specific to 2.0.17.
 
 ## Disclaimer
 
-This is a fan-made mod, not affiliated with or endorsed by Red Nexus Games. Peglin is their
+This is a fan-made mod (claude made this), not affiliated with or endorsed by Red Nexus Games. Peglin is their
 game, so please buy it. Use the mod at your own risk.
